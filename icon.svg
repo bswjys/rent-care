@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="집수리노트">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4C9BFF"/>
+      <stop offset="1" stop-color="#1B64DA"/>
+    </linearGradient>
+    <clipPath id="squircle">
+      <rect width="512" height="512" rx="116"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <circle cx="92" cy="92" r="150" fill="#FFFFFF" opacity=".08"/>
+    <circle cx="440" cy="452" r="160" fill="#0B2E66" opacity=".10"/>
+  </g>
+  <path d="M256 106 404 232H108z" fill="#FFFFFF"/>
+  <path d="M146 224h220v146a28 28 0 0 1-28 28H174a28 28 0 0 1-28-28z" fill="#FFFFFF"/>
+  <rect x="226" y="286" width="60" height="112" rx="14" fill="#2F7FEF"/>
+  <circle cx="386" cy="378" r="80" fill="#FFFFFF"/>
+  <g stroke="#1B64DA" stroke-width="15" stroke-linecap="round" fill="none">
+    <path d="M352 412l52-52"/>
+    <path d="M340 400a20 20 0 1 0 28-28"/>
+    <path d="M416 324a20 20 0 1 1-28 28"/>
+  </g>
+</svg>

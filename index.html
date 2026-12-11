@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>집수리노트 · 월세집 보수와 퇴거 증명</title>
+<meta name="description" content="월세집 보수·수리 내역을 사진과 날짜로 기록하고, 집주인에게 카카오톡으로 보내고, 퇴거 때 하자와 보수 사실을 증명하는 기록장.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F2F4F6">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="집수리노트">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./styles.css?v=1">
+</head>
+<body>
+
+<!-- ── 잠금 화면 ───────────────────────────── -->
+<div class="lock-screen" id="lockScreen" hidden>
+  <div class="lock-inner">
+    <img class="lock-icon" src="./icon.svg" alt="" width="74" height="74">
+    <h1>집수리노트</h1>
+    <p class="lock-desc">기록을 보려면 비밀번호를 입력해 주세요.<br>기록과 사진은 이 기기에만 암호화되어 있어요.</p>
+    <form id="lockForm" novalidate>
+      <input type="password" id="lockInput" inputmode="numeric" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호" maxlength="32">
+      <p class="lock-error" id="lockError" hidden>비밀번호가 맞지 않아요.</p>
+      <button type="submit" class="primary-btn" id="lockSubmit">열기</button>
+    </form>
+    <button type="button" class="text-btn" id="lockForgot">비밀번호를 잊으셨나요?</button>
+  </div>
+  <p class="lock-foot">🔒 이 기기에 암호화되어 저장된 기록입니다.<br>비밀번호는 어디에도 저장되지 않아요.</p>
+</div>
+
+<!-- ── 부팅 ───────────────────────────── -->
+<div class="boot-splash" id="bootSplash">
+  <img src="./icon.svg" alt="" width="64" height="64">
+  <div class="boot-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <p>기록을 불러오는 중</p>
+</div>
+
+<div class="app" id="app" hidden>
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-mark" src="./icon.svg" alt="" width="40" height="40">
+      <div class="brand-copy">
+        <p class="brand-sub">월세집 보수·증빙</p>
+        <h1 class="brand-title">집수리노트</h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="pill-btn" id="reportBtn" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+        증명서
+      </button>
+      <button type="button" class="icon-btn" id="moreBtn" aria-label="더보기 메뉴" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ── 요약 ────────────────────────────── -->
+    <section class="card summary" id="summary" aria-label="기록 요약">
+      <div class="sum-head">
+        <p class="sum-eyebrow" id="sumEyebrow">우리 집 기록</p>
+        <span class="sum-badge" id="sumBadge" hidden>샘플</span>
+      </div>
+      <p class="sum-hero"><span id="sumClaim">0원</span><span class="sum-unit">집주인 청구 예정</span></p>
+      <p class="sum-sub" id="sumSub">아직 기록이 없어요</p>
+      <div class="sum-grid">
+        <div class="sum-cell">
+          <b id="sumCount">0</b>
+          <span>전체 기록</span>
+        </div>
+        <div class="sum-cell">
+          <b id="sumMovein">0</b>
+          <span>입주 시 하자</span>
+        </div>
+        <div class="sum-cell">
+          <b id="sumSettled">0</b>
+          <span>정산 완료</span>
+        </div>
+        <div class="sum-cell">
+          <b id="sumDocs">0</b>
+          <span>서류·거래</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 필터 ────────────────────────────── -->
+    <section class="card filters" aria-label="기록 거르기">
+      <div class="seg kind-seg" id="kindSeg" role="tablist" aria-label="구분">
+        <button type="button" class="seg-btn on" data-kind="all" role="tab" aria-selected="true">전체</button>
+        <button type="button" class="seg-btn" data-kind="movein" role="tab" aria-selected="false">입주 시 하자</button>
+        <button type="button" class="seg-btn" data-kind="repair" role="tab" aria-selected="false">거주 중 보수</button>
+        <button type="button" class="seg-btn" data-kind="moveout" role="tab" aria-selected="false">퇴거·원상복구</button>
+        <button type="button" class="seg-btn" data-kind="doc" role="tab" aria-selected="false">서류·거래</button>
+      </div>
+      <div class="chip-row" id="spaceChips" role="group" aria-label="공간"></div>
+      <div class="filter-foot">
+        <label class="filter-label" for="statusFilter">정산 상태</label>
+        <div class="select-wrap">
+          <select id="statusFilter">
+            <option value="all">전체</option>
+            <option value="claim">집주인 청구</option>
+            <option value="negotiating">협의중</option>
+            <option value="settled">정산완료</option>
+            <option value="tenant">세입자 부담</option>
+            <option value="record">기록만(증명용)</option>
+          </select>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 목록 ────────────────────────────── -->
+    <section class="list-section" aria-label="기록 목록">
+      <div class="list-head">
+        <h2>기록 <span class="list-count" id="listCount">0</span></h2>
+        <button type="button" class="sort-btn" id="sortBtn" aria-label="정렬 바꾸기">최신순</button>
+      </div>
+
+      <div class="sample-banner" id="sampleBanner" hidden>
+        <span>🧪 샘플 기록이 있어요. 실제 기록을 넣기 전에 지워 주세요.</span>
+        <button type="button" id="sampleDeleteBtn">삭제</button>
+      </div>
+
+      <div id="list"></div>
+
+      <div class="empty card" id="empty">
+        <div class="empty-art" aria-hidden="true">
+          <svg viewBox="0 0 120 120" width="104" height="104" fill="none">
+            <rect x="10" y="10" width="100" height="100" rx="30" fill="#E8F3FF"/>
+            <path d="M32 58 60 34l28 24" stroke="#3182F6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M40 55v28a4 4 0 0 0 4 4h32a4 4 0 0 0 4-4V55" stroke="#3182F6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M54 87V71h12v16" stroke="#3182F6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="88" cy="38" r="12" fill="#fff"/>
+            <path d="m83 38 3.5 3.5L94 34" stroke="#00B26B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h3>아직 기록이 없어요</h3>
+        <p>월세집에 문제가 생기면 사진과 함께 남겨 두세요.<br>집주인에게 보내고, 나갈 때 증명이 됩니다.</p>
+        <ul class="empty-list">
+          <li><b>입주 시 하자</b> — 입주 때부터 있던 것 (퇴거 때 내 책임 아님)</li>
+          <li><b>거주 중 보수</b> — 생겨서 고친 것, 집주인에게 청구</li>
+          <li><b>퇴거·원상복구</b> — 나가면서 정리한 것</li>
+        </ul>
+        <button type="button" class="primary-btn" id="emptyAddBtn">첫 기록 만들기</button>
+        <button type="button" class="text-btn" id="emptySampleBtn">샘플 1건으로 먼저 둘러보기</button>
+      </div>
+    </section>
+
+    <p class="foot-note">기록과 사진은 이 폰(IndexedDB)에만 저장돼요.<br>폰을 바꾸기 전에는 ⋯ 메뉴에서 JSON으로 백업해 두세요.</p>
+  </main>
+
+  <button type="button" class="fab" id="addBtn" aria-label="새 기록 추가">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+    기록
+  </button>
+</div>
+
+<!-- ── 기록 추가·수정 ───────────────────────────── -->
+<div class="modal" id="recordModal" hidden>
+  <div class="modal-backdrop" data-close="recordModal"></div>
+  <div class="sheet sheet-form" role="dialog" aria-modal="true" aria-labelledby="recTitle">
+    <div class="sheet-head">
+      <h2 id="recTitle">새 기록</h2>
+      <button type="button" class="close-btn" data-close="recordModal" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <form id="recForm" novalidate>
+        <input type="hidden" id="recId" value="">
+
+        <div class="field">
+          <span class="field-label">구분</span>
+          <div class="seg kind-seg" id="formKind" role="group" aria-label="기록 구분">
+            <button type="button" class="seg-btn" data-kind="movein">입주 시 하자</button>
+            <button type="button" class="seg-btn on" data-kind="repair">거주 중 보수</button>
+            <button type="button" class="seg-btn" data-kind="moveout">퇴거·원상복구</button>
+            <button type="button" class="seg-btn" data-kind="doc">서류·거래</button>
+          </div>
+          <p class="field-help" id="kindHelp">거주 중 생긴 문제를 고친 기록이에요.</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="recDate">날짜</label>
+            <input type="date" id="recDate" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="recSpace">공간</label>
+            <div class="select-wrap">
+              <select id="recSpace">
+                <option value="bath">욕실</option>
+                <option value="kitchen">주방</option>
+                <option value="living">거실/방</option>
+                <option value="window">창호/결로</option>
+                <option value="boiler">보일러/배관</option>
+                <option value="entry">현관/기타</option>
+              </select>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="recName">제목</label>
+          <input type="text" id="recName" maxlength="60" placeholder="예: 세면대 아래 배관 누수">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="recDetail">내용 <span class="opt">(증상·조치)</span></label>
+          <textarea id="recDetail" rows="3" maxlength="600" placeholder="예: 세면대 물을 틀면 아래 배관 연결부에서 물이 샙니다. 12/10 업체 방문해 연결부를 교체했습니다."></textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="recCost">비용 <span class="opt">(원·선택)</span></label>
+            <input type="number" id="recCost" inputmode="numeric" min="0" step="1000" placeholder="0">
+          </div>
+          <div class="field">
+            <label class="field-label" for="recStatus">정산 상태</label>
+            <div class="select-wrap">
+              <select id="recStatus">
+                <option value="claim">집주인 청구</option>
+                <option value="negotiating">협의중</option>
+                <option value="settled">정산완료</option>
+                <option value="tenant">세입자 부담</option>
+                <option value="record">기록만(증명용)</option>
+              </select>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="recVendor">수리 업체 <span class="opt">(선택)</span></label>
+          <input type="text" id="recVendor" maxlength="80" placeholder="예: ○○설비 031-000-0000">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="recMemo">메모 <span class="opt">(선택)</span></label>
+          <textarea id="recMemo" rows="2" maxlength="400" placeholder="집주인과 나눈 이야기, 방문 일정, 확인받은 내용 등"></textarea>
+        </div>
+
+        <div class="field">
+          <div class="photo-head">
+            <span class="field-label">사진 <span class="opt">(여러 장)</span></span>
+            <span class="photo-count" id="photoCount">0장</span>
+          </div>
+          <div class="photo-add">
+            <label class="photo-add-btn" for="photoInput">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.1-1.6A1.5 1.5 0 0 1 10 3.7h4a1.5 1.5 0 0 1 1.2.7L16.3 6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.3" r="3.2"/></svg>
+              사진 추가
+            </label>
+            <input type="file" id="photoInput" accept="image/*" multiple hidden>
+            <p class="photo-help">수리 전·후로 표시해 두면 나중에 비교 자료가 돼요.</p>
+          </div>
+          <div class="draft-photos" id="draftPhotos"></div>
+          <p class="busy-note" id="photoBusy" hidden><span class="spinner"></span> 사진을 줄여서 넣는 중…</p>
+        </div>
+      </form>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="ghost-btn" data-close="recordModal">취소</button>
+      <button type="button" class="primary-btn" id="recSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 기록 상세 ───────────────────────────── -->
+<div class="modal" id="detailModal" hidden>
+  <div class="modal-backdrop" data-close="detailModal"></div>
+  <div class="sheet sheet-detail" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="sheet-head">
+      <h2 id="detailTitle">기록 자세히</h2>
+      <button type="button" class="close-btn" data-close="detailModal" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="detailBody"></div>
+    <div class="sheet-foot detail-foot">
+      <div class="detail-foot-row">
+        <button type="button" class="ghost-btn small" id="detailEdit">수정</button>
+        <button type="button" class="ghost-btn small danger" id="detailDelete">삭제</button>
+      </div>
+      <button type="button" class="primary-btn" id="detailShare">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+        카톡으로 보내기
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 사진 크게 보기 ───────────────────────────── -->
+<div class="lightbox" id="lightbox" hidden>
+  <div class="lb-top">
+    <span class="lb-tag" id="lbTag">수리 전</span>
+    <button type="button" class="lb-close" id="lbClose" aria-label="사진 닫기">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="lb-stage">
+    <img id="lbImg" alt="기록 사진">
+  </div>
+  <div class="lb-bottom">
+    <p class="lb-caption" id="lbCaption"></p>
+    <div class="lb-actions">
+      <button type="button" class="lb-btn" id="lbPrev">이전</button>
+      <button type="button" class="lb-btn" id="lbNext">다음</button>
+      <button type="button" class="lb-btn primary" id="lbSave">사진 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 증명서 ───────────────────────────── -->
+<div class="modal modal-report" id="reportModal" hidden>
+  <div class="modal-backdrop" data-close="reportModal"></div>
+  <div class="sheet sheet-report" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <div class="sheet-head no-print">
+      <h2 id="reportTitle">퇴거 증명서</h2>
+      <button type="button" class="close-btn" data-close="reportModal" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="report-toolbar no-print">
+      <div class="select-wrap">
+        <select id="reportKind" aria-label="증명서에 넣을 기록">
+          <option value="all">전체 기록</option>
+          <option value="movein">입주 시 하자</option>
+          <option value="repair">거주 중 보수</option>
+          <option value="moveout">퇴거·원상복구</option>
+        </select>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <label class="docs-check"><input type="checkbox" id="reportDocs"><span>서류·거래 포함</span></label>
+      <div class="report-tools">
+        <button type="button" class="ghost-btn small" id="reportCopy">전체 복사</button>
+        <button type="button" class="primary-btn small" id="reportPrint">인쇄 / PDF</button>
+      </div>
+    </div>
+    <div class="sheet-body report-scroll">
+      <div class="report-sheet" id="reportSheet"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 더보기 ───────────────────────────── -->
+<div class="modal" id="moreModal" hidden>
+  <div class="modal-backdrop" data-close="moreModal"></div>
+  <div class="sheet sheet-menu" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
+    <div class="sheet-head">
+      <h2 id="moreTitle">더보기</h2>
+      <button type="button" class="close-btn" data-close="moreModal" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="menu-list">
+      <button type="button" class="menu-item" id="menuReport">
+        <span class="menu-ico blue">📄</span>
+        <span class="menu-copy"><b>퇴거 증명서 보기</b><small>날짜순 타임라인 · 사진 · 비용 요약</small></span>
+        <span class="menu-arrow">›</span>
+      </button>
+      <button type="button" class="menu-item" id="menuBackup">
+        <span class="menu-ico green">💾</span>
+        <span class="menu-copy"><b>백업 · 복원</b><small>사진까지 JSON 한 파일로</small></span>
+        <span class="menu-arrow">›</span>
+      </button>
+      <button type="button" class="menu-item" id="menuSettings">
+        <span class="menu-ico grey">🏷</span>
+        <span class="menu-copy"><b>집 이름 · 임차인</b><small>증명서와 보낼 문구에만 쓰여요</small></span>
+        <span class="menu-arrow">›</span>
+      </button>
+      <button type="button" class="menu-item" id="menuLock">
+        <span class="menu-ico violet">🔒</span>
+        <span class="menu-copy"><b id="menuLockLabel">앱 잠금</b><small id="menuLockSub">비밀번호로 기록을 보호해요</small></span>
+        <span class="menu-arrow">›</span>
+      </button>
+      <button type="button" class="menu-item" id="menuSample">
+        <span class="menu-ico amber">🧪</span>
+        <span class="menu-copy"><b id="menuSampleLabel">샘플 기록 넣어보기</b><small>실제 기록 전에 화면을 미리 볼 수 있어요</small></span>
+        <span class="menu-arrow">›</span>
+      </button>
+      <button type="button" class="menu-item" id="menuAbout">
+        <span class="menu-ico grey">ℹ️</span>
+        <span class="menu-copy"><b>앱 정보</b><small>저장 위치와 버전</small></span>
+        <span class="menu-arrow">›</span>
+      </button>
+    </div>
+    <p class="menu-foot">모든 기록은 이 기기의 브라우저(IndexedDB)에만 저장됩니다.</p>
+  </div>
+</div>
+
+<!-- ── 백업 ───────────────────────────── -->
+<div class="modal" id="backupModal" hidden>
+  <div class="modal-backdrop" data-close="backupModal"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+    <div class="sheet-head">
+      <h2 id="backupTitle">백업 · 복원</h2>
+      <button type="button" class="close-btn" data-close="backupModal" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <p class="lead">사진까지 한 파일(JSON)로 내려받아 두면 폰을 바꾸거나 앱을 지워도 다시 살릴 수 있어요.</p>
+      <div class="backup-box">
+        <b>내보내기</b>
+        <p id="backupSummary">기록 0건 · 사진 0장</p>
+        <button type="button" class="primary-btn" id="exportBtn">JSON 파일로 저장</button>
+      </div>
+      <div class="backup-box">
+        <b>가져오기</b>
+        <p>다른 폰에서 내보낸 파일을 열어 복원합니다.</p>
+        <label class="ghost-btn file-btn" for="importInput">JSON 파일 고르기</label>
+        <input type="file" id="importInput" accept="application/json,.json" hidden>
+      </div>
+      <p class="fine">백업 파일에는 사진과 집 이름 같은 기록이 그대로 담겨요. 남에게 보내지 마세요.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── 가져오기 방식 ───────────────────────────── -->
+<div class="modal" id="importModal" hidden>
+  <div class="modal-backdrop" data-close="importModal"></div>
+  <div class="sheet sheet-small" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <div class="sheet-head">
+      <h2 id="importTitle">어떻게 가져올까요?</h2>
+      <button type="button" class="close-btn" data-close="importModal" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <p class="lead" id="importLead">파일을 확인했어요.</p>
+      <div class="choice-list">
+        <button type="button" class="choice-btn" id="importMerge">
+          <b>합치기</b>
+          <small>지금 기록은 두고, 파일에만 있는 기록을 더해요.</small>
+        </button>
+        <button type="button" class="choice-btn danger" id="importOverwrite">
+          <b>덮어쓰기</b>
+          <small>지금 기록을 모두 지우고 파일 내용으로 바꿔요.</small>
+        </button>
+      </div>
+      <button type="button" class="text-btn" data-close="importModal">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 설정 ───────────────────────────── -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-backdrop" data-close="settingsModal"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet-head">
+      <h2 id="settingsTitle">집 이름 · 임차인</h2>
+      <button type="button" class="close-btn" data-close="settingsModal" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <p class="lead">비워 두어도 괜찮아요. 적어 두면 증명서와 보낼 문구에 자동으로 들어갑니다. 이 기기에만 저장돼요.</p>
+      <div class="field">
+        <label class="field-label" for="setProperty">집 이름 <span class="opt">(선택)</span></label>
+        <input type="text" id="setProperty" maxlength="60" placeholder="예: ○○동 빌라 302호">
+      </div>
+      <div class="field">
+        <label class="field-label" for="setTenant">임차인 이름 <span class="opt">(선택)</span></label>
+        <input type="text" id="setTenant" maxlength="30" placeholder="예: 홍길동">
+      </div>
+      <div class="field">
+        <label class="field-label" for="setLandlord">집주인·부동산 이름 <span class="opt">(선택)</span></label>
+        <input type="text" id="setLandlord" maxlength="30" placeholder="예: 김집주">
+        <p class="field-help">카톡 문구 첫 인사에 들어가요.</p>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="ghost-btn" data-close="settingsModal">취소</button>
+      <button type="button" class="primary-btn" id="settingsSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 공유 폴백 ───────────────────────────── -->
+<div class="modal" id="shareModal" hidden>
+  <div class="modal-backdrop" data-close="shareModal"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="sheet-head">
+      <h2 id="shareTitle">카톡에 붙여넣어 주세요</h2>
+      <button type="button" class="close-btn" data-close="shareModal" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <p class="lead">보낼 내용을 복사했어요. 카카오톡 대화창에 붙여넣기 하세요.</p>
+      <textarea class="share-text" id="shareText" rows="10" readonly></textarea>
+      <div class="share-photos" id="sharePhotos"></div>
+      <p class="fine" id="shareHint">사진은 아래에서 하나씩 저장한 뒤 카톡으로 보내 주세요.</p>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="ghost-btn" data-close="shareModal">닫기</button>
+      <button type="button" class="primary-btn" id="shareCopyAgain">내용 다시 복사</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 앱 잠금 설정 ───────────────────────────── -->
+<div class="modal" id="lockModal" hidden>
+  <div class="modal-backdrop" data-close="lockModal"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+    <div class="sheet-head">
+      <h2 id="lockTitle">앱 잠금</h2>
+      <button type="button" class="close-btn" data-close="lockModal" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div id="lockSetup">
+        <p class="lead">앱을 열 때 비밀번호를 물어요. 기록과 사진은 AES-GCM으로 암호화되어 이 기기에만 저장되고, 잠그면 메모리에서도 지워집니다.</p>
+        <div class="field">
+          <label class="field-label" for="lockNew">새 비밀번호</label>
+          <input type="password" id="lockNew" inputmode="numeric" autocomplete="new-password" maxlength="32" placeholder="4자 이상">
+        </div>
+        <div class="field">
+          <label class="field-label" for="lockNew2">한 번 더</label>
+          <input type="password" id="lockNew2" inputmode="numeric" autocomplete="new-password" maxlength="32" placeholder="같은 비밀번호">
+        </div>
+        <p class="warn-box">⚠️ 비밀번호를 잊으면 <b>복구할 수 없어요.</b> 앱을 초기화하고 기록을 새로 시작해야 합니다. 중요한 기록은 먼저 ⋯ → 백업·복원에서 JSON으로 저장해 두세요.</p>
+        <button type="button" class="primary-btn" id="lockEnable">잠금 켜기</button>
+      </div>
+      <div id="lockManage" hidden>
+        <p class="lead">잠금이 켜져 있어요. 현재 비밀번호를 확인한 뒤 바꾸거나 해제할 수 있어요.</p>
+        <div class="field">
+          <label class="field-label" for="lockCur">현재 비밀번호</label>
+          <input type="password" id="lockCur" inputmode="numeric" autocomplete="current-password" maxlength="32" placeholder="현재 비밀번호">
+        </div>
+        <div class="field">
+          <label class="field-label" for="lockNewA">새 비밀번호 <span class="opt">(변경할 때만)</span></label>
+          <input type="password" id="lockNewA" inputmode="numeric" autocomplete="new-password" maxlength="32" placeholder="4자 이상">
+        </div>
+        <div class="field">
+          <label class="field-label" for="lockNewB">새 비밀번호 확인</label>
+          <input type="password" id="lockNewB" inputmode="numeric" autocomplete="new-password" maxlength="32" placeholder="같은 비밀번호">
+        </div>
+        <button type="button" class="primary-btn" id="lockChange">비밀번호 변경</button>
+        <div class="lock-manage-row">
+          <button type="button" class="ghost-btn" id="lockNow">지금 잠그기</button>
+          <button type="button" class="ghost-btn danger" id="lockDisable">잠금 해제</button>
+        </div>
+        <p class="fine">잠금 해제를 누르면 현재 비밀번호를 한 번 더 확인하고, 저장된 기록을 암호화하지 않은 상태로 되돌려요.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 비밀번호 분실 ───────────────────────────── -->
+<div class="modal" id="forgotModal" hidden>
+  <div class="modal-backdrop" data-close="forgotModal"></div>
+  <div class="sheet sheet-small" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
+    <div class="sheet-head">
+      <h2 id="forgotTitle">비밀번호를 잊으셨나요?</h2>
+      <button type="button" class="close-btn" data-close="forgotModal" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <p class="lead">비밀번호는 어디에도 저장하지 않아서 찾아낼 수 없어요. 기록을 살리려면 이전에 내보낸 JSON 백업 파일이 있어야 합니다.</p>
+      <p class="lead">백업이 없다면, 앱을 초기화해 처음부터 다시 시작할 수밖에 없어요. <b>기록과 사진이 모두 지워집니다.</b></p>
+      <button type="button" class="primary-btn danger" id="resetAppBtn">앱 초기화 (모든 기록 삭제)</button>
+      <button type="button" class="text-btn" data-close="forgotModal">돌아가기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 확인 ───────────────────────────── -->
+<div class="modal" id="confirmModal" hidden>
+  <div class="modal-backdrop" data-close="confirmModal"></div>
+  <div class="sheet sheet-small" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="sheet-head">
+      <h2 id="confirmTitle">확인</h2>
+    </div>
+    <div class="sheet-body">
+      <p class="lead" id="confirmMsg"></p>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="ghost-btn" id="confirmCancel">취소</button>
+      <button type="button" class="primary-btn danger" id="confirmOk">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 앱 정보 ───────────────────────────── -->
+<div class="modal" id="aboutModal" hidden>
+  <div class="modal-backdrop" data-close="aboutModal"></div>
+  <div class="sheet sheet-small" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="sheet-head">
+      <h2 id="aboutTitle">앱 정보</h2>
+      <button type="button" class="close-btn" data-close="aboutModal" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <p class="lead"><b>집수리노트 v1.0</b><br>월세집 보수 기록과 퇴거 증명을 위한 개인 기록장입니다.</p>
+      <ul class="about-list">
+        <li>기록·사진 저장: 이 기기 브라우저의 IndexedDB (서버로 보내지 않아요)</li>
+        <li>카톡 공유: 아이폰 공유 시트에서 카카오톡을 고르면 사진까지 함께 전송</li>
+        <li>백업: ⋯ 메뉴 → 백업·복원에서 JSON 파일로</li>
+        <li>사진은 최대 폭 1400px JPEG로 줄여 저장해요</li>
+      </ul>
+      <p class="fine">앱을 지우거나 브라우저 저장 공간을 비우면 기록도 사라져요. 중요한 기록은 백업해 두세요.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="sr-only" id="liveRegion" aria-live="polite"></div>
+
+<script src="./app.js?v=1"></script>
+</body>
+</html>

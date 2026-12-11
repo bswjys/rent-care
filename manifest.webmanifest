@@ -1,0 +1,20 @@
+{
+  "name": "집수리노트 · 월세집 보수와 퇴거 증명",
+  "short_name": "집수리노트",
+  "description": "월세집 보수·수리 내역을 사진과 날짜로 기록하고, 집주인에게 카카오톡으로 보내고, 퇴거할 때 하자와 보수 사실을 증명하는 기록장.",
+  "id": "/rent-care/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2F4F6",
+  "theme_color": "#F2F4F6",
+  "lang": "ko",
+  "dir": "ltr",
+  "categories": ["utilities", "lifestyle", "productivity"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
