@@ -603,6 +603,17 @@
     return record;
   }
 
+  const photoCache = new Map();
+  function cachedPhotos(recId) {
+    if (!photoCache.has(recId)) {
+      photoCache.set(recId, fullPhotos(recId).catch(() => []));
+    }
+    return photoCache.get(recId);
+  }
+  function dropPhotoCache(recId) {
+    if (recId) photoCache.delete(recId); else photoCache.clear();
+  }
+
   async function fullPhotos(recId) {
     const metas = (state.thumbs[recId] || []);
     const out = [];
@@ -657,6 +668,7 @@
       const idx = state.records.findIndex((r) => r.id === saved.id);
       if (idx >= 0) state.records[idx] = saved; else state.records.unshift(saved);
       state.draft = [];
+      dropPhotoCache(rec.id);
       closeModal('recordModal');
       renderAll();
       toast(existing ? '기록을 수정했어요' : '기록을 저장했어요');
@@ -725,6 +737,7 @@
       });
       state.records = state.records.filter((x) => x.id !== id);
       delete state.thumbs[id];
+      dropPhotoCache(id);
       if (state.detailId === id) { state.detailId = null; closeModal('detailModal'); }
       renderAll();
       toast('기록을 지웠어요');
@@ -856,7 +869,7 @@
         <span>사진 ${i + 1}${p.caption ? ' · ' + esc(p.caption) : ''}</span>
         <button type="button" data-save-photo="${i}">저장</button>
       </div>`).join('');
-      $('#shareHint').textContent = '아이폰은 공유 버튼 → 카카오톡을 고르면 사진까지 한 번에 보내져요. 여기서는 사진을 하나씩 저장할 수 있어요.';
+      $('#shareHint').textContent = "아이폰은 공유 버튼 → 카카오톡을 고르면 사진까지 한 번에 보내져요. 여기서는 사진을 하나씩 저장할 수 있어요(사진을 길게 눌러 '사진에 저장').";
     } else {
       wrap.innerHTML = '';
       $('#shareHint').textContent = '사진 없이 문구만 보내면 됩니다.';
@@ -869,7 +882,8 @@
     if (!rec) return;
     toast('보낼 내용을 준비하는 중…');
     let photos = [];
-    try { photos = await fullPhotos(rec.id); } catch (e) { photos = []; }
+    try { photos = await cachedPhotos(rec.id); } catch (e) { photos = []; }
+    dropPhotoCache(rec.id);
     const text = buildShareText(rec, photos.length);
     const title = `${fmtDot(rec.date)} ${rec.title}`;
     let files = [];
@@ -1238,7 +1252,7 @@
         photoIds.forEach((pid) => { tx.objectStore('photos').delete(pid); tx.objectStore('thumbs').delete(pid); });
       });
       state.records = state.records.filter((r) => ids.indexOf(r.id) < 0);
-      ids.forEach((id) => delete state.thumbs[id]);
+      ids.forEach((id) => { delete state.thumbs[id]; dropPhotoCache(id); });
       renderAll();
       toast('샘플 기록을 지웠어요');
     } catch (e) {
@@ -1319,6 +1333,7 @@
     state.detailId = null;
     state.lbItems = [];
     state.reportPhotos = {};
+    dropPhotoCache();
     Vault.key = null;
     Vault.enabled = false;
     $('#list').innerHTML = '';
@@ -1814,6 +1829,13 @@
         if (p && p.dataUrl) downloadDataUrl(p.dataUrl, `집수리-${rec.date}-${idx + 1}.jpg`);
       });
     });
+
+    // 카톡 공유 직전에 사진 복호화를 미리 시작 (iOS 공유 시트 제스처 유지에 도움)
+    document.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('[data-share]');
+      if (btn) { cachedPhotos(btn.dataset.share); return; }
+      if (e.target.closest('#detailShare') && state.detailId) cachedPhotos(state.detailId);
+    }, { passive: true });
 
     // 백그라운드에서 돌아오면 잠금 (30초 이상)
     let hiddenAt = 0;

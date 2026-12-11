@@ -42,7 +42,7 @@ LD_LIBRARY_PATH=/workspace/.browserlibs/lib python3 test_app.py
 증명서(서류 포함)·인쇄 CSS·전체 복사, JSON 백업 합치기/덮어쓰기, 샘플, 잠금 설정→새로고침 잠금→오답→해제→변경,
 IndexedDB 암호문(v1) 확인, 콘솔 오류 0, 가로 넘침 0.
 
-스크린샷: `downloads/rent_care/` (01 홈, 02 기록 폼, 02b 사진, 03 상세, 04 증명서, 05 잠금).
+검증 스크린샷은 작업 공간의 `downloads/rent_care/`에 저장됩니다 (01 홈, 02 기록 폼, 02b 사진, 03 상세, 04 증명서, 05 잠금).
 
 ## 파일
 

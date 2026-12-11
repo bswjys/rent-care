@@ -145,6 +145,7 @@ async def add_record(page, *, kind="repair", space=None, date=None, title="", de
         await page.screenshot(path=shot_photos)
         await page.evaluate("document.querySelector('#recordModal .sheet-body').scrollTop=0")
     if shot:
+        await page.evaluate("const t=document.getElementById('toast'); if(t){t.hidden=true;t.classList.remove('show');}")
         await page.wait_for_timeout(250)
         await page.screenshot(path=shot)
     await page.click("#recSave")
