@@ -812,7 +812,8 @@
     if (r.vendor) lines.push(`· ${r.kind === 'doc' ? '발급처' : '업체'}: ${r.vendor}`);
     if (r.cost) lines.push(`· ${r.kind === 'doc' ? '금액' : '비용'}: ${won(r.cost)} · ${STATUSES[r.status].label}`);
     else if (r.kind !== 'doc') lines.push(`· 비용: 없음 · ${STATUSES[r.status].label}`);
-    lines.push(`· 사진: ${photoCount ? `${photoCount}장 함께 보냅니다.` : '없음'}`);
+    const sentPhotos = Math.min(photoCount, SHARE_PHOTO_LIMIT);
+    lines.push(`· 사진: ${photoCount ? `${sentPhotos}장 함께 보냅니다.${photoCount > SHARE_PHOTO_LIMIT ? ` (전체 ${photoCount}장)` : ''}` : '없음'}`);
     lines.push('', '확인 부탁드립니다. 감사합니다.');
     return lines.join('\n');
   }
@@ -890,7 +891,12 @@
     try {
       files = photos.slice(0, SHARE_PHOTO_LIMIT).map((p, i) => dataUrlToFile(p.dataUrl, `rent-${rec.date}-${i + 1}.jpg`));
     } catch (e) { files = []; }
-    if (navigator.share && (!navigator.canShare || !files.length || navigator.canShare({ files }))) {
+    let canShareFiles = false;
+    if (files.length && navigator.canShare) {
+      try { canShareFiles = !!navigator.canShare({ files }); } catch (e) { canShareFiles = false; }
+    }
+    const withFiles = files.length > 0 && (!navigator.canShare || canShareFiles);
+    if (navigator.share && withFiles) {
       try {
         await navigator.share(files.length ? { title, text, files } : { title, text });
         await markShared(rec);
